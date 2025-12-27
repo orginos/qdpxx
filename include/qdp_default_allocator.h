@@ -48,8 +48,12 @@ namespace QDP
     {
       if (n == 0)
 	return nullptr;
-      T* p =
-	(T*)aligned_alloc(std::max((std::size_t)QDP_ALIGNMENT_SIZE, alignof(T)), sizeof(T) * n);
+      std::size_t align = std::max((std::size_t)QDP_ALIGNMENT_SIZE, alignof(T));
+      std::size_t bytes = sizeof(T) * n;
+      std::size_t padded = ((bytes + align - 1) / align) * align;
+      void* raw = nullptr;
+      int rc = posix_memalign(&raw, align, padded);
+      T* p = (rc == 0) ? static_cast<T*>(raw) : nullptr;
       if (p == nullptr)
 	QDP_error_exit("Bad allocation! Currently there are %g MiB allocated",
 		       (double)detail::getCurrentlyAllocated() / 1024 / 1024);
